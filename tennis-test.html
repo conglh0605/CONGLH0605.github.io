@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>网球测评系统（最终优化版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+            touch-action: manipulation;
+        }
+        body {
+            padding: 10px;
+            background-color: #f5f7fa;
+            color: #333;
+            font-size: 16px;
+            position: relative;
+            padding-top: 70px;
+        }
+        /* 顶部固定按钮 */
+        .top-fixed {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            z-index: 998;
+        }
+        .top-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .reset-btn {
+            background: #e74c3c;
+        }
+        .export-btn {
+            background: #27ae60;
+        }
+        /* 容器样式 */
+        .container {
+            width: 100%;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+        }
+        /* 标题样式 */
+        .title-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        .title-tip {
+            text-align: center;
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 15px;
+        }
+        /* 基础信息区 */
+        .base-info {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .info-item {
+            width: 48%;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .info-item label {
+            font-weight: 500;
+            font-size: 14px;
+        }
+        .info-item input, .info-item select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .timer-area {
+            width: 100%;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-top: 5px;
+        }
+        .timer {
+            flex: 1;
+            text-align: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #e74c3c;
+            padding: 10px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+        .timer-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .start-timer {
+            background: #27ae60;
+        }
+        .pause-timer {
+            background: #e74c3c;
+        }
+        /* 球员添加区 */
+        .player-add-area {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        .player-add-area h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: #3498db;
+            text-align: center;
+        }
+        .player-add-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .player-add-form input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .player-add-form button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 6px;
+            background: #27ae60;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .player-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .player-tag {
+            padding: 6px 12px;
+            background: #e3f2fd;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .tag-del {
+            color: #e74c3c;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        /* 表格样式 */
+        .table-wrap {
+            overflow-x: auto;
+            margin-bottom: 15px;
+        }
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 5px;
+            text-align: center;
+            white-space: nowrap;
+            position: relative;
+        }
+        th {
+            background-color: #3498db;
+            color: #fff;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        /* 仅3位小数列预留眼睛图标空间 */
+        th.dec-col {
+            padding-right: 25px;
+        }
+        tr:nth-child(even) {
+            background-color: #f0f8fb;
+        }
+        tr:nth-child(odd) {
+            background-color: #ffffff;
+        }
+        .editable-cell {
+            cursor: pointer;
+            color: #3498db;
+            font-weight: 500;
+        }
+        .name-cell {
+            cursor: pointer;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        .total-score {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        .level-1d {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .level-3d {
+            color: #9b59b6;
+            font-weight: bold;
+        }
+        .level-masked {
+            color: #9b59b6;
+            font-weight: bold;
+        }
+        /* 仅3位小数列的眼睛图标 */
+        .eye-icon {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            font-size: 16px;
+            color: #fff;
+        }
+        .empty-tip {
+            text-align: center;
+            padding: 30px 0;
+            color: #999;
+            font-size: 16px;
+        }
+        /* 单人查询区 */
+        .single-query-area {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+        .single-query-title {
+            font-size: 18px;
+            font-weight: 500;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .player-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+        .single-data-wrap {
+            display: none;
+            margin-top: 15px;
+        }
+        .single-data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        .single-data-table th, .single-data-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        .single-data-table th {
+            background: #3498db;
+            color: #fff;
+            width: 35%;
+        }
+        .single-data-table td {
+            background: #fff;
+            color: #333;
+        }
+        /* 区间说明样式 */
+        .range-info {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+            padding-top: 5px;
+            border-top: 1px dashed #eee;
+        }
+        .single-export-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            background: #3498db;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        /* 弹窗样式 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-content {
+            width: 90%;
+            max-width: 400px;
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .modal-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #2c3e50;
+        }
+        .modal-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+        .num-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .num-btn {
+            padding: 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #fff;
+            color: #333;
+            font-size: 18px;
+            cursor: pointer;
+            text-align: center;
+        }
+        .modal-btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        .modal-confirm {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #3498db;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .modal-cancel {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #e74c3c;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        /* 图标替代 */
+        .icon-eye::after { content: "👁️"; }
+        .icon-eye-hide::after { content: "🙈"; }
+        .icon-reset::after { content: "🔄"; }
+        .icon-export::after { content: "📤"; }
+        .icon-single-export::after { content: "📥"; }
+    </style>
+</head>
+<body>
+    <!-- 顶部固定按钮 -->
+    <div class="top-fixed">
+        <button class="top-btn reset-btn" onclick="resetAllData()">
+            <span class="icon-reset"></span> 重置数据
+        </button>
+        <button class="top-btn export-btn" id="exportBtn" onclick="exportExcel()" disabled>
+            <span class="icon-export"></span> 导出Excel
+        </button>
+    </div>
+
+    <div class="container">
+        <!-- 活动标题 -->
+        <input type="text" class="title-input" id="activityTitle" placeholder="请输入活动标题（最多100字）" maxlength="100">
+        <div class="title-tip">标题最多100字，如：2026年3月网球新人测评</div>
+
+        <!-- 基础信息（测评人数扩展到15人） -->
+        <div class="base-info">
+            <div class="info-item">
+                <label>测评日期</label>
+                <input type="date" id="testDate">
+            </div>
+            <div class="info-item">
+                <label>测评人数</label>
+                <select id="playerCount" onchange="checkPlayerCount()">
+                    <option value="1">1人</option>
+                    <option value="2">2人</option>
+                    <option value="3">3人</option>
+                    <option value="4">4人</option>
+                    <option value="5">5人</option>
+                    <option value="6">6人</option>
+                    <option value="7">7人</option>
+                    <option value="8">8人</option>
+                    <option value="9">9人</option>
+                    <option value="10" selected>10人</option>
+                    <option value="11">11人</option>
+                    <option value="12">12人</option>
+                    <option value="13">13人</option>
+                    <option value="14">14人</option>
+                    <option value="15">15人</option>
+                </select>
+            </div>
+            <div class="timer-area">
+                <div class="timer" id="timerDisplay">00:00:00</div>
+                <button class="timer-btn start-timer" id="startTimer" onclick="startTimer()">开始</button>
+                <button class="timer-btn pause-timer" id="pauseTimer" onclick="pauseTimer()" disabled>暂停</button>
+            </div>
+        </div>
+
+        <!-- 球员添加 -->
+        <div class="player-add-area">
+            <h3>添加测评球员</h3>
+            <div class="player-add-form">
+                <input type="text" id="playerName" placeholder="输入球员姓名">
+                <button onclick="addPlayer()">添加</button>
+            </div>
+            <div class="player-tags" id="playerTags"></div>
+        </div>
+
+        <!-- 测评表格（综合水平列简化为"水平"） -->
+        <div class="table-wrap">
+            <table id="resultTable">
+                <thead>
+                    <tr>
+                        <th>序号</th>
+                        <th>姓名</th>
+                        <th>1-正手直线</th>
+                        <th>2-正手斜线</th>
+                        <th>3-反手直线</th>
+                        <th>4-反手斜线</th>
+                        <th>5-正手斜线截击</th>
+                        <th>6-反手斜线截击</th>
+                        <th>7-正手直线截击</th>
+                        <th>8-反手直线截击</th>
+                        <th>9-二区发球</th>
+                        <th>10-一区发球</th>
+                        <th>总有效球</th>
+                        <th>水平</th> <!-- 简化列名 -->
+                        <th class="dec-col">水平(3位小数)<span class="eye-icon icon-eye" onclick="toggleDecColumn()"></span></th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <tr><td colspan="15" class="empty-tip">添加球员后自动显示测评表格~</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 单人查询导出区 -->
+        <div class="single-query-area">
+            <div class="single-query-title">单人数据查询（含水平分区间）</div>
+            <select class="player-select" id="singlePlayerSelect" onchange="showSinglePlayerData()">
+                <option value="">请选择要查询的球员</option>
+                <!-- 动态填充已录入球员 -->
+            </select>
+            <div class="single-data-wrap" id="singleDataWrap">
+                <table class="single-data-table" id="singleDataTable">
+                    <tbody>
+                        <!-- 动态填充单人数据+区间 -->
+                    </tbody>
+                </table>
+                <button class="single-export-btn" id="singleExportBtn" onclick="exportSinglePlayerData()">
+                    <span class="icon-single-export"></span> 导出该球员数据到Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数字选择弹窗 -->
+    <div class="modal" id="numModal">
+        <div class="modal-content">
+            <div class="modal-title" id="numModalTitle">选择有效击球数</div>
+            <div class="num-buttons">
+                <button class="num-btn" onclick="selectNum(0)">0</button>
+                <button class="num-btn" onclick="selectNum(1)">1</button>
+                <button class="num-btn" onclick="selectNum(2)">2</button>
+                <button class="num-btn" onclick="selectNum(3)">3</button>
+                <button class="num-btn" onclick="selectNum(4)">4</button>
+                <button class="num-btn" onclick="selectNum(5)">5</button>
+                <button class="num-btn" onclick="selectNum(6)">6</button>
+                <button class="num-btn" onclick="selectNum(7)">7</button>
+                <button class="num-btn" onclick="selectNum(8)">8</button>
+                <button class="num-btn" onclick="selectNum(9)">9</button>
+                <button class="num-btn" onclick="selectNum(10)">10</button>
+            </div>
+            <button class="modal-cancel" onclick="closeNumModal()">取消</button>
+        </div>
+    </div>
+
+    <!-- 姓名编辑弹窗 -->
+    <div class="modal" id="nameModal">
+        <div class="modal-content">
+            <div class="modal-title">修改姓名</div>
+            <input type="text" class="modal-input" id="editNameInput" placeholder="输入新姓名">
+            <div class="modal-btn-group">
+                <button class="modal-confirm" onclick="confirmNameEdit()">确认</button>
+                <button class="modal-cancel" onclick="closeNameModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        // 核心配置（完全匹配Excel公式逻辑）
+        const config = {
+            projects: [
+                '1-正手直线', '2-正手斜线', '3-反手直线', '4-反手斜线',
+                '5-正手斜线截击', '6-反手斜线截击', '7-正手直线截击',
+                '8-反手直线截击', '9-二区发球', '10-一区发球'
+            ],
+            // 单项目水平分规则（完全复刻Excel公式）
+            singleLevelRules: [
+                {min:0, max:0, level:0.000, desc:'0个有效球 → 0.000分'},
+                {min:1, max:1, level:1.000, desc:'1个有效球 → 1.000分'},
+                {min:2, max:2, level:1.200, desc:'2个有效球 → 1.200分'},
+                {min:3, max:3, level:1.500, desc:'3个有效球 → 1.500分'},
+                {min:4, max:4, level:1.700, desc:'4个有效球 → 1.700分'},
+                {min:5, max:5, level:2.000, desc:'5个有效球 → 2.000分'},
+                {min:6, max:6, level:2.200, desc:'6个有效球 → 2.200分'},
+                {min:7, max:7, level:2.500, desc:'7个有效球 → 2.500分'},
+                {min:8, max:8, level:2.700, desc:'8个有效球 → 2.700分'},
+                {min:9, max:9, level:3.000, desc:'9个有效球 → 3.000分'},
+                {min:10,max:10,level:3.200, desc:'10个有效球 → 3.200分'}
+            ],
+            // 综合水平分规则
+            totalLevelRules: [
+                {min:0, max:9, int:0.0, dec:0.000},
+                {min:10,max:29,int:1.0, dec:s=>(1.0+(s-10)*0.025).toFixed(3)},
+                {min:30,max:49,int:1.5, dec:s=>(1.5+(s-30)*0.025).toFixed(3)},
+                {min:50,max:69,int:2.0, dec:s=>(2.0+(s-50)*0.025).toFixed(3)},
+                {min:70,max:89,int:2.5, dec:s=>(2.5+(s-70)*0.025).toFixed(3)},
+                {min:90,max:100,int:3.0, dec:s=>(3.0+(s-90)*0.025).toFixed(3)}
+            ]
+        };
+
+        // 全局数据
+        let globalData = {
+            players: [],
+            timerSeconds: 0,
+            timerInterval: null,
+            isTiming: false,
+            decMasked: false, // 仅控制3位小数列星号隐藏
+            currentSinglePlayerId: 0, // 当前选中的单人查询球员ID
+            modalData: {
+                num: {playerId:0, projectIdx:0, cell:null},
+                name: {playerId:0, cell:null}
+            }
+        };
+
+        // 页面初始化
+        window.onload = () => {
+            document.getElementById('testDate').value = new Date().toISOString().split('T')[0];
+            checkExportBtnStatus();
+            updateSinglePlayerSelect(); // 初始化单人选择框
+        };
+
+        // 计时控制
+        function startTimer() {
+            if (globalData.isTiming) return;
+            globalData.isTiming = true;
+            document.getElementById('startTimer').disabled = true;
+            document.getElementById('pauseTimer').disabled = false;
+            globalData.timerInterval = setInterval(() => {
+                globalData.timerSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!globalData.isTiming) return;
+            clearInterval(globalData.timerInterval);
+            globalData.isTiming = false;
+            document.getElementById('startTimer').disabled = false;
+            document.getElementById('pauseTimer').disabled = true;
+        }
+
+        function updateTimerDisplay() {
+            const h = Math.floor(globalData.timerSeconds/3600).toString().padStart(2,'0');
+            const m = Math.floor((globalData.timerSeconds%3600)/60).toString().padStart(2,'0');
+            const s = (globalData.timerSeconds%60).toString().padStart(2,'0');
+            document.getElementById('timerDisplay').innerText = `${h}:${m}:${s}`;
+        }
+
+        // 球员管理（支持最多15人）
+        function addPlayer() {
+            const name = document.getElementById('playerName').value.trim();
+            if (!name) { alert('请输入姓名！'); return; }
+            if (globalData.players.some(p=>p.name===name)) {
+                if (!confirm('姓名已存在，是否继续添加？')) return;
+            }
+            const maxCount = parseInt(document.getElementById('playerCount').value);
+            if (globalData.players.length >= maxCount) {
+                alert(`最多只能添加${maxCount}人！`);
+                return;
+            }
+            globalData.players.push({
+                id: globalData.players.length+1,
+                name,
+                scores: Array(10).fill(0),
+                total: 0,
+                level1d: '0.0',
+                level3d: '0.000',
+                singleLevels: Array(10).fill(0.000) // 存储每个项目的单项目水平分
+            });
+            calculateAllScores(); // 计算初始分数
+            renderPlayerTags();
+            renderTable();
+            updateSinglePlayerSelect(); // 更新单人选择框
+            checkExportBtnStatus();
+            document.getElementById('playerName').value = '';
+        }
+
+        function deletePlayer(idx) {
+            if (confirm(`确定删除${globalData.players[idx].name}吗？`)) {
+                const deletedId = globalData.players[idx].id;
+                globalData.players.splice(idx,1);
+                globalData.players.forEach((p,i)=>p.id=i+1);
+                calculateAllScores();
+                renderPlayerTags();
+                renderTable();
+                updateSinglePlayerSelect(); // 更新单人选择框
+                // 如果删除的是当前选中的球员，清空单人数据
+                if (globalData.currentSinglePlayerId === deletedId) {
+                    document.getElementById('singlePlayerSelect').value = '';
+                    document.getElementById('singleDataWrap').style.display = 'none';
+                    globalData.currentSinglePlayerId = 0;
+                }
+                checkExportBtnStatus();
+            }
+        }
+
+        function renderPlayerTags() {
+            const tagsEl = document.getElementById('playerTags');
+            tagsEl.innerHTML = '';
+            globalData.players.forEach((p,idx) => {
+                const tag = document.createElement('div');
+                tag.className = 'player-tag';
+                tag.innerHTML = `球员${p.id}：${p.name}<span class="tag-del" onclick="deletePlayer(${idx})">×</span>`;
+                tagsEl.appendChild(tag);
+            });
+        }
+
+        function checkPlayerCount() {
+            const maxCount = parseInt(document.getElementById('playerCount').value);
+            if (globalData.players.length > maxCount) {
+                globalData.players = globalData.players.slice(0, maxCount);
+                globalData.players.forEach((p,i)=>p.id=i+1);
+                calculateAllScores();
+                renderPlayerTags();
+                renderTable();
+                updateSinglePlayerSelect(); // 更新单人选择框
+            }
+        }
+
+        // 计算所有分数（单项目水平分+综合分）
+        function calculateAllScores() {
+            globalData.players.forEach(player => {
+                // 1. 计算每个项目的单项目水平分（匹配Excel规则）
+                player.singleLevels = player.scores.map(score => {
+                    const rule = config.singleLevelRules.find(r => score >= r.min && score <= r.max) || config.singleLevelRules[0];
+                    return rule.level;
+                });
+
+                // 2. 计算总有效球和综合水平分
+                player.total = player.scores.reduce((a,b)=>a+b,0);
+                const totalRule = config.totalLevelRules.find(r=>player.total>=r.min && player.total<=r.max) || config.totalLevelRules[0];
+                player.level1d = totalRule.int.toFixed(1);
+                player.level3d = typeof totalRule.dec === 'function' ? totalRule.dec(player.total) : totalRule.dec.toFixed(3);
+            });
+        }
+
+        // 获取单项目分数说明（用于区间展示）
+        function getSingleScoreDesc(score) {
+            const rule = config.singleLevelRules.find(r => score >= r.min && score <= r.max) || config.singleLevelRules[0];
+            return rule.desc;
+        }
+
+        // 表格渲染与编辑（综合水平列简化为"水平"）
+        function renderTable() {
+            const tableBody = document.getElementById('tableBody');
+            if (globalData.players.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="15" class="empty-tip">添加球员后自动显示测评表格~</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = '';
+
+            globalData.players.forEach(player => {
+                const tr = document.createElement('tr');
+                let cells = `<td>${player.id}</td>`;
+
+                // 姓名列
+                cells += `<td class="name-cell" onclick="openNameModal(${player.id}, this)">${player.name}</td>`;
+
+                // 项目列（显示有效击球数）
+                player.scores.forEach((score, idx) => {
+                    cells += `<td class="editable-cell" onclick="openNumModal(${player.id}, ${idx}, this)">${score}</td>`;
+                });
+
+                // 总分列
+                cells += `<td class="total-score">${player.total}</td>`;
+
+                // 水平列（简化列名后）
+                cells += `<td class="level-1d">${player.level1d}</td>`;
+
+                // 水平分列（3位小数，支持星号隐藏）
+                const l3dText = globalData.decMasked ? '***' : player.level3d;
+                const l3dClass = globalData.decMasked ? 'level-masked' : 'level-3d';
+                cells += `<td class="${l3dClass}">${l3dText}</td>`;
+
+                tr.innerHTML = cells;
+                tableBody.appendChild(tr);
+            });
+
+            // 更新3位小数列的眼睛图标状态
+            updateEyeIcon();
+        }
+
+        // 仅3位小数列隐藏/显示切换
+        function toggleDecColumn() {
+            globalData.decMasked = !globalData.decMasked;
+            renderTable();
+        }
+
+        function updateEyeIcon() {
+            const eyeIcon = document.querySelector('.eye-icon');
+            eyeIcon.className = globalData.decMasked ? 'eye-icon icon-eye-hide' : 'eye-icon icon-eye';
+        }
+
+        // 弹窗操作
+        function openNumModal(playerId, projectIdx, cell) {
+            globalData.modalData.num = {playerId, projectIdx, cell};
+            const player = globalData.players.find(p=>p.id===playerId);
+            document.getElementById('numModalTitle').innerText = `球员${playerId} - ${config.projects[projectIdx]}`;
+            document.getElementById('numModal').style.display = 'flex';
+        }
+
+        function selectNum(num) {
+            const {playerId, projectIdx, cell} = globalData.modalData.num;
+            const player = globalData.players.find(p=>p.id===playerId);
+            if (player) {
+                player.scores[projectIdx] = num;
+                cell.innerText = num;
+                calculateAllScores(); // 重新计算所有分数
+                renderTable();
+                // 如果当前有选中的单人球员，同步更新单人数据
+                if (globalData.currentSinglePlayerId === playerId) {
+                    showSinglePlayerData();
+                }
+            }
+            closeNumModal();
+        }
+
+        function closeNumModal() {
+            document.getElementById('numModal').style.display = 'none';
+        }
+
+        function openNameModal(playerId, cell) {
+            globalData.modalData.name = {playerId, cell};
+            const player = globalData.players.find(p=>p.id===playerId);
+            document.getElementById('editNameInput').value = player.name;
+            document.getElementById('nameModal').style.display = 'flex';
+        }
+
+        function confirmNameEdit() {
+            const {playerId, cell} = globalData.modalData.name;
+            const newName = document.getElementById('editNameInput').value.trim();
+            if (!newName) { alert('姓名不能为空！'); return; }
+            const player = globalData.players.find(p=>p.id===playerId);
+            if (newName !== player.name && globalData.players.some(p=>p.name===newName)) {
+                if (!confirm('姓名已存在，是否继续使用？')) return;
+            }
+            player.name = newName;
+            cell.innerText = newName;
+            renderPlayerTags();
+            updateSinglePlayerSelect(); // 更新单人选择框
+            // 如果修改的是当前选中的单人球员，同步更新单人数据
+            if (globalData.currentSinglePlayerId === playerId) {
+                showSinglePlayerData();
+            }
+            closeNameModal();
+        }
+
+        function closeNameModal() {
+            document.getElementById('nameModal').style.display = 'none';
+        }
+
+        // 新增：更新单人选择框选项
+        function updateSinglePlayerSelect() {
+            const selectEl = document.getElementById('singlePlayerSelect');
+            // 保留默认选项
+            selectEl.innerHTML = '<option value="">请选择要查询的球员</option>';
+            // 填充已录入球员（序号+姓名）
+            globalData.players.forEach(player => {
+                const option = document.createElement('option');
+                option.value = player.id;
+                option.textContent = `球员${player.id}：${player.name}`;
+                selectEl.appendChild(option);
+            });
+        }
+
+        // 新增：显示选中球员的单人数据（综合水平简化为"水平"，无额外规则说明）
+        function showSinglePlayerData() {
+            const selectEl = document.getElementById('singlePlayerSelect');
+            const playerId = parseInt(selectEl.value);
+            const singleDataWrap = document.getElementById('singleDataWrap');
+            const singleDataTable = document.getElementById('singleDataTable').querySelector('tbody');
+
+            // 未选择球员时隐藏
+            if (!playerId || isNaN(playerId)) {
+                singleDataWrap.style.display = 'none';
+                globalData.currentSinglePlayerId = 0;
+                return;
+            }
+
+            // 查找选中的球员
+            const player = globalData.players.find(p=>p.id===playerId);
+            if (!player) {
+                alert('未找到该球员数据！');
+                selectEl.value = '';
+                return;
+            }
+
+            globalData.currentSinglePlayerId = playerId;
+
+            // 渲染单人数据表格（综合水平简化为"水平"，无额外规则说明）
+            let tableHtml = `
+                <tr>
+                    <th>球员信息</th>
+                    <td>
+                        球员${player.id}：${player.name}
+                        <div class="range-info">测评日期：${document.getElementById('testDate').value || new Date().toLocaleDateString()}</div>
+                    </td>
+                </tr>
+            `;
+
+            // 遍历每个项目，添加有效击球数+水平分区间说明
+            config.projects.forEach((project, idx) => {
+                const score = player.scores[idx];
+                const singleLevel = player.singleLevels[idx].toFixed(3);
+                const rangeDesc = getSingleScoreDesc(score);
+                tableHtml += `
+                    <tr>
+                        <th>${project}</th>
+                        <td>
+                            有效击球数：${score}个（水平分：${singleLevel}）
+                            <div class="range-info">${rangeDesc}</div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            // 添加总分和水平（简化后，无额外规则说明）
+            tableHtml += `
+                <tr>
+                    <th>总有效球</th>
+                    <td>
+                        ${player.total}个
+                        <div class="range-info">10个项目有效球总数</div>
+                    </td>
+                </tr>
+                <tr>
+                    <th>水平</th>
+                    <td>${player.level1d}分</td> <!-- 简化显示 -->
+                </tr>
+            `;
+
+            singleDataTable.innerHTML = tableHtml;
+            singleDataWrap.style.display = 'block';
+        }
+
+        // 新增：导出单人数据到Excel（水平列简化）
+        function exportSinglePlayerData() {
+            if (!globalData.currentSinglePlayerId) {
+                alert('请先选择要导出的球员！');
+                return;
+            }
+
+            const player = globalData.players.find(p=>p.id===globalData.currentSinglePlayerId);
+            if (!player) {
+                alert('未找到该球员数据！');
+                return;
+            }
+
+            const title = document.getElementById('activityTitle').value || '网球测评数据';
+            const date = document.getElementById('testDate').value || new Date().toLocaleDateString();
+            const exportTime = new Date().toLocaleString('zh-CN');
+
+            // 构造单人导出数据（水平列简化）
+            const rows = [
+                [`${title} - 单人测评报告`],
+                [`球员信息：${player.id}号 ${player.name}`, `测评日期：${date}`, `导出时间：${exportTime}`],
+                [],
+                ['测评项目', '有效击球数', '单项目水平分', '分数规则说明'],
+                // 项目数据
+            ];
+
+            // 添加每个项目的详细数据
+            config.projects.forEach((project, idx) => {
+                const score = player.scores[idx];
+                const singleLevel = player.singleLevels[idx].toFixed(3);
+                const rangeDesc = getSingleScoreDesc(score);
+                rows.push([project, score, singleLevel, rangeDesc]);
+            });
+
+            // 添加总分和水平（简化后）
+            rows.push([], ['汇总信息', '数值', '水平', '说明']);
+            rows.push([
+                '总有效球', 
+                player.total, 
+                '-', 
+                '10个项目有效球总数'
+            ]);
+            rows.push([
+                '水平', 
+                '-', 
+                player.level1d, 
+                '综合水平评分'
+            ]);
+
+            // 创建Excel
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            // 设置列宽
+            ws['!cols'] = [
+                {wch:20}, // 测评项目
+                {wch:12}, // 有效击球数
+                {wch:15}, // 单项目水平分/水平
+                {wch:45}  // 分数规则说明
+            ];
+            XLSX.utils.book_append_sheet(wb, ws, `${player.name}的测评报告`);
+
+            // 导出文件
+            const fileName = `${player.name}_网球测评报告_${date.replace(/\//g, '-')}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            alert(`${player.name}的单人测评报告已成功导出！`);
+        }
+
+        // 全部数据导出（水平列简化）
+        function exportExcel() {
+            const title = document.getElementById('activityTitle').value || '网球测评数据';
+            const date = document.getElementById('testDate').value;
+            const duration = document.getElementById('timerDisplay').innerText;
+            const exportTime = new Date().toLocaleString('zh-CN');
+
+            const headers = [
+                '序号', '姓名', ...config.projects, '总有效球', '水平', '水平(3位小数)' // 简化列名
+            ];
+
+            const rows = [
+                [title],
+                [`测评日期：${date}`, `测评时长：${duration}`, `导出时间：${exportTime}`],
+                [],
+                headers
+            ];
+
+            globalData.players.forEach(player => {
+                rows.push([
+                    player.id,
+                    player.name,
+                    ...player.scores,
+                    player.total,
+                    player.level1d,
+                    player.level3d
+                ]);
+            });
+
+            // 添加单项目分数规则说明（最后几行）
+            rows.push([], ['单项目分数规则说明：']);
+            config.singleLevelRules.forEach(rule => {
+                rows.push([`${rule.min}-${rule.max}个有效球`, `→ ${rule.level}分`, rule.desc, '', '', '', '', '', '', '', '', '', '', '', '']);
+            });
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(rows);
+            ws['!cols'] = [
+                {wch:6}, {wch:12}, ...Array(10).fill({wch:12}),
+                {wch:10}, {wch:10}, {wch:12} // 调整水平列宽
+            ];
+
+            XLSX.utils.book_append_sheet(wb, ws, '测评数据汇总');
+            const fileName = `${title}_${date}`.replace(/[:\/]/g, '-') + '.xlsx';
+            XLSX.writeFile(wb, fileName);
+            alert('全部测评数据已成功导出！');
+        }
+
+        // 辅助函数
+        function checkExportBtnStatus() {
+            document.getElementById('exportBtn').disabled = globalData.players.length === 0;
+        }
+
+        function resetAllData() {
+            if (!confirm('确定重置所有数据？')) return;
+            pauseTimer();
+            globalData = {
+                players: [],
+                timerSeconds: 0,
+                timerInterval: null,
+                isTiming: false,
+                decMasked: false,
+                currentSinglePlayerId: 0,
+                modalData: {
+                    num: {playerId:0, projectIdx:0, cell:null},
+                    name: {playerId:0, cell:null}
+                }
+            };
+            document.getElementById('activityTitle').value = '';
+            document.getElementById('testDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('playerCount').value = 10;
+            document.getElementById('playerName').value = '';
+            document.getElementById('playerTags').innerHTML = '';
+            document.getElementById('timerDisplay').innerText = '00:00:00';
+            document.getElementById('startTimer').disabled = false;
+            document.getElementById('pauseTimer').disabled = true;
+            document.getElementById('singlePlayerSelect').value = '';
+            document.getElementById('singleDataWrap').style.display = 'none';
+            renderTable();
+            updateSinglePlayerSelect();
+            checkExportBtnStatus();
+        }
+    </script>
+</body>
+</html>
